@@ -1,19 +1,16 @@
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import MainPage from './pages/MainPage';
 
-import CandidateForm from "./components/candidateForm"
-import Navbar from "./components/navbar"
-import SavedInternships from "./components/saved"
-// import './App.css'
-
-function App() {
+export default function App() {
 
 
   return (
     <>
-      <Navbar/>
-      <br/><br/><br/>
-      <CandidateForm/>
-      {/* <SavedInternships/> */}
-      
+        <Router>
+            <Routes>
+                <Route path="/" element={<MainPage/>} />
+            </Routes>
+        </Router>
     </>
   )
 }
