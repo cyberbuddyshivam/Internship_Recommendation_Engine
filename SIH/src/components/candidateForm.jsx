@@ -43,6 +43,24 @@ const locationsSet = new Set([
   "Nagpur", "Noida", "Pan India", "Pune", "Remote", "Work From Home",
 ]);
 
+// NEW DROPDOWNS
+const educationOptions = [
+  { value: "High School", label: "High School" },
+  { value: "Diploma", label: "Diploma" },
+  { value: "B.Tech", label: "B.Tech" },
+  { value: "B.Sc", label: "B.Sc" },
+  { value: "B.Com", label: "B.Com" },
+  { value: "M.Tech", label: "M.Tech" },
+  { value: "MBA", label: "MBA" },
+  { value: "PhD", label: "PhD" },
+];
+
+const workPreferenceOptions = [
+  { value: "willing to relocate", label: "Willing to Relocate" },
+  { value: "remote", label: "Remote" },
+  { value: "work from home", label: "Work From Home" },
+];
+
 const formatOptions = (set) =>
   Array.from(set)
     .filter((item) => item)
@@ -54,7 +72,7 @@ const sectorOptions = formatOptions(sectorsSet);
 const locationOptions = formatOptions(locationsSet);
 
 // --- Reusable Field Components ---
-const PersonalFields = ({ formData, handleChange }) => (
+const PersonalFields = ({ formData, handleChange, handleSelectChange }) => (
   <>
     <div>
       <label className="block font-medium mb-1">Full Name</label>
@@ -69,41 +87,13 @@ const PersonalFields = ({ formData, handleChange }) => (
       />
     </div>
     <div>
-      <label className="block font-medium mb-1">Email</label>
-      <input
-        type="email"
-        name="email"
-        placeholder="you@example.com"
-        value={formData.email}
-        onChange={handleChange}
-        required
-        className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-      />
-    </div>
-    <div>
-      <label className="block font-medium mb-1">Aadhaar Number</label>
-      <input
-        type="text"
-        name="aadhaar"
-        placeholder="12-digit number"
-        value={formData.aadhaar}
-        onChange={handleChange}
-        maxLength="12"
-        pattern="\d{12}"
-        required
-        className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-      />
-    </div>
-    <div>
       <label className="block font-medium mb-1">Highest Education</label>
-      <input
-        type="text"
-        name="education"
-        placeholder="e.g. B.Tech in CS, MBA in Finance"
-        value={formData.education}
-        onChange={handleChange}
-        required
-        className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+      <Select
+        options={educationOptions}
+        value={educationOptions.find((opt) => opt.value === formData.education)}
+        onChange={(selected) => handleSelectChange("education", selected)}
+        placeholder="Select your education..."
+        isClearable
       />
     </div>
   </>
@@ -145,21 +135,31 @@ const ProfessionalFields = ({ formData, handleSelectChange }) => (
         isClearable
       />
     </div>
+    <div>
+      <label className="block font-medium mb-1">Work Preference</label>
+      <Select
+        options={workPreferenceOptions}
+        value={workPreferenceOptions.find(
+          (option) => option.value === formData.workPreference
+        )}
+        onChange={(selected) => handleSelectChange("workPreference", selected)}
+        placeholder="Select work preference..."
+        isClearable
+      />
+    </div>
   </>
 );
 
-// --- New Internship Card Component ---
+// --- Internship Card (unchanged) ---
 const InternshipCard = ({ internship }) => {
   const [isSaved, setIsSaved] = useState(false);
 
-  // Map backend fields -> what the card needs
   const title =
     internship.internship || internship.title || "Untitled Internship";
   const company =
     internship.company_name || internship.company || "Unknown Company";
   const location = internship.location || "Not specified";
 
-  // Skills in backend are a comma string, so split into array
   const skillsArray = Array.isArray(internship.skills)
     ? internship.skills
     : (internship.skills || "")
@@ -220,22 +220,21 @@ const InternshipCard = ({ internship }) => {
   );
 };
 
-// --- Main Responsive Form Component ---
+// --- Main Component ---
 const CandidateForm = () => {
   const isMobile = useMediaQuery("(max-width: 768px)");
-  const [view, setView] = useState("form"); // Now has 3 states: 'form', 'recommendations', 'skillPlan'
+  const [view, setView] = useState("form");
   const [recommendations, setRecommendations] = useState([]);
-  const [skillPlan, setSkillPlan] = useState([]); // State for skill plan data
-  const [isLoading, setIsLoading] = useState(false); // Loading state for better UX
+  const [skillPlan, setSkillPlan] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     name: "",
-    email: "",
-    aadhaar: "",
     education: "",
     skills: [],
     sector: "",
     location: "",
+    workPreference: "",
   });
 
   const handleChange = (e) => {
@@ -251,11 +250,10 @@ const CandidateForm = () => {
     setFormData({ ...formData, [name]: value });
   };
 
-
+  // === BACKEND CALLS ===
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true); // Start loading
-
+    setIsLoading(true);
     try {
       const response = await fetch("http://localhost:3000/api/recommend", {
         method: "POST",
@@ -265,7 +263,7 @@ const CandidateForm = () => {
           location: formData.location,
           education: formData.education,
           interest: formData.sector,
-          relocation_preference: "willing to relocate",
+          relocation_preference: formData.workPreference,
         }),
       });
       if (!response.ok) throw new Error("API Error");
@@ -275,7 +273,7 @@ const CandidateForm = () => {
     } catch (error) {
       console.error("Error:", error);
     } finally {
-      setIsLoading(false); // Stop loading
+      setIsLoading(false);
     }
   };
 
@@ -293,8 +291,8 @@ const CandidateForm = () => {
       });
       if (!response.ok) throw new Error("API Error");
       const data = await response.json();
-      setSkillPlan(data); // Store the skill suggestions
-      setView("skillPlan"); // Switch to the new view
+      setSkillPlan(data);
+      setView("skillPlan");
     } catch (error) {
       console.error("Error fetching skill plan:", error);
     } finally {
@@ -302,27 +300,24 @@ const CandidateForm = () => {
     }
   };
 
-
   const handleBackToForm = () => setView("form");
   const handleBackToRecommendations = () => setView("recommendations");
   const progress = ((step - 1) / 1) * 100;
 
-  // --- RENDER LOGIC ---
-
-  // Loading indicator view
+  // === RENDERING ===
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-screen">
-        {/* Simple spinner */}
         <div className="flex flex-col items-center">
           <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-500 mb-4"></div>
-          <div className="text-2xl font-semibold text-gray-700">Finding the best options for you...</div>
+          <div className="text-2xl font-semibold text-gray-700">
+            Finding the best options for you...
+          </div>
         </div>
       </div>
     );
   }
 
-  // Skill plan view
   if (view === "skillPlan") {
     return (
       <SkillGuidance
@@ -332,7 +327,6 @@ const CandidateForm = () => {
     );
   }
 
-  // Recommendations view
   if (view === "recommendations") {
     return (
       <div className="max-w-4xl mx-auto my-10 p-5">
@@ -358,7 +352,6 @@ const CandidateForm = () => {
             </p>
           )}
         </div>
-        {/* Skill Plan Button */}
         <div className="text-center mt-12 border-t pt-8">
           <p className="text-lg text-gray-700 mb-4">
             Want to improve your profile or see what skills are in demand?
@@ -374,7 +367,7 @@ const CandidateForm = () => {
     );
   }
 
-  // Form view
+  // Form View
   return (
     <div className="max-w-xl mx-auto my-10 bg-white p-8 rounded-2xl shadow-lg border border-gray-200">
       <h2 className="text-3xl font-bold text-center text-gray-800 mb-2">
@@ -397,7 +390,11 @@ const CandidateForm = () => {
         {isMobile ? (
           <>
             {step === 1 && (
-              <PersonalFields formData={formData} handleChange={handleChange} />
+              <PersonalFields
+                formData={formData}
+                handleChange={handleChange}
+                handleSelectChange={handleSelectChange}
+              />
             )}
             {step === 2 && (
               <ProfessionalFields
@@ -411,7 +408,11 @@ const CandidateForm = () => {
             <h3 className="text-xl font-semibold text-gray-700 border-b pb-2">
               Personal Information
             </h3>
-            <PersonalFields formData={formData} handleChange={handleChange} />
+            <PersonalFields
+              formData={formData}
+              handleChange={handleChange}
+              handleSelectChange={handleSelectChange}
+            />
             <h3 className="text-xl font-semibold text-gray-700 border-b pb-2 pt-4">
               Professional Details
             </h3>
