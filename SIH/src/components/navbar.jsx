@@ -1,11 +1,13 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Menu, X, Globe, HelpCircle, Moon, Sun, ChevronDown } from "lucide-react";
+import { useSpeech } from "./SpeechContext";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false); // New state for profile menu
   const profileMenuRef = useRef(null);
+  const { enabled, toggleSpeech } = useSpeech();
 
   // Close the profile menu if a click occurs outside of it
   useEffect(() => {
@@ -50,8 +52,23 @@ const Navbar = () => {
             </div>
 
             {/* Screen Reader Button */}
-            <button className="bg-green-600 text-white px-3 py-1 rounded-lg hover:bg-green-700 transition">
-              Screen Reader
+            <button
+              className={`bg-green-600 text-white px-3 py-1 rounded-lg hover:bg-green-700 transition ${enabled ? "ring-2 ring-green-400" : ""}`}
+              onClick={() => {
+                toggleSpeech();
+                window.speechSynthesis.cancel();
+                if (!enabled) {
+                  const utter = new window.SpeechSynthesisUtterance("Screen reader enabled");
+                  utter.rate = 0.8;
+                  window.speechSynthesis.speak(utter);
+                } else {
+                  const utter = new window.SpeechSynthesisUtterance("Screen reader disabled");
+                  utter.rate = 0.8;
+                  window.speechSynthesis.speak(utter);
+                }
+              }}
+            >
+              Screen Reader {enabled ? "🟢" : ""}
             </button>
 
             {/* Help Button */}
@@ -148,8 +165,23 @@ const Navbar = () => {
             </div>
 
             {/* Screen Reader */}
-            <button className="bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition">
-              Screen Reader
+            <button
+              className={`bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition ${enabled ? "ring-2 ring-green-400" : ""}`}
+              onClick={() => {
+                toggleSpeech();
+                window.speechSynthesis.cancel();
+                if (!enabled) {
+                  const utter = new window.SpeechSynthesisUtterance("Screen reader enabled");
+                  utter.rate = 0.8;
+                  window.speechSynthesis.speak(utter);
+                } else {
+                  const utter = new window.SpeechSynthesisUtterance("Screen reader disabled");
+                  utter.rate = 0.8;
+                  window.speechSynthesis.speak(utter);
+                }
+              }}
+            >
+              Screen Reader {enabled ? "🟢" : ""}
             </button>
 
             {/* Help */}
