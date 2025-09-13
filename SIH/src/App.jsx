@@ -5,13 +5,13 @@ import SavedInternships from "./components/saved"
 import SkillGuidance from "./components/SkillGuidance"
 import InternshipRecommendations from './components/InternshipRecommendation';
 import MainPage from './pages/MainPage';
+import SpeechHoverHandler from "./components/SpeechHoverHandler";
 // import './App.css'
 
 function App() {
-
-
   return (
     <>
+      <SpeechHoverHandler />
       {/* <Navbar/>
       <br/><br/><br/>
       <CandidateForm/> */}
