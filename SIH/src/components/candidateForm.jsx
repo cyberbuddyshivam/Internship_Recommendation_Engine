@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import Select from "react-select";
-import SkillGuidance from "./SkillGuidance"; // Import the new component
+import SkillGuidance from "./SkillGuidance"; // Import your skill guidance component
 
 // --- Custom Hook for Media Query ---
 const useMediaQuery = (query) => {
@@ -43,7 +43,6 @@ const locationsSet = new Set([
   "Nagpur", "Noida", "Pan India", "Pune", "Remote", "Work From Home",
 ]);
 
-// NEW DROPDOWNS
 const educationOptions = [
   { value: "High School", label: "High School" },
   { value: "Diploma", label: "Diploma" },
@@ -150,14 +149,11 @@ const ProfessionalFields = ({ formData, handleSelectChange }) => (
   </>
 );
 
-// --- Internship Card (unchanged) ---
-const InternshipCard = ({ internship }) => {
-  const [isSaved, setIsSaved] = useState(false);
-
-  const title =
-    internship.internship || internship.title || "Untitled Internship";
-  const company =
-    internship.company_name || internship.company || "Unknown Company";
+// --- Internship Card Component ---
+// --- Internship Card Component ---
+const InternshipCard = ({ internship, isSaved, onSaveToggle }) => {
+  const title = internship.title || "Untitled Internship";
+  const company = internship.company || "Unknown Company";
   const location = internship.location || "Not specified";
 
   const skillsArray = Array.isArray(internship.skills)
@@ -176,7 +172,7 @@ const InternshipCard = ({ internship }) => {
           <p className="text-sm text-gray-500 mt-1">{location}</p>
         </div>
         <button
-          onClick={() => setIsSaved(!isSaved)}
+          onClick={() => onSaveToggle(internship)}
           title="Save internship"
           className="p-2 rounded-full hover:bg-gray-200"
         >
@@ -198,6 +194,7 @@ const InternshipCard = ({ internship }) => {
           </svg>
         </button>
       </div>
+
       <div className="mt-4 flex flex-wrap gap-2">
         {skillsArray.map((skill) => (
           <span
@@ -208,23 +205,35 @@ const InternshipCard = ({ internship }) => {
           </span>
         ))}
       </div>
+
       <div className="mt-5 flex flex-col sm:flex-row gap-3">
         <button className="w-full text-center px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition">
           View Details
         </button>
-        <button className="w-full text-center px-4 py-2 bg-gray-100 text-gray-800 rounded-lg font-semibold hover:bg-gray-200 transition">
-          View Similar
+        <button
+          onClick={() => onSaveToggle(internship)}
+          className={`w-full text-center px-4 py-2 rounded-lg font-semibold transition ${
+            isSaved
+              ? "bg-gray-200 text-gray-800 hover:bg-gray-300"
+              : "bg-gray-100 text-gray-800 hover:bg-gray-200"
+          }`}
+        >
+          {isSaved ? "Unsave Internship" : "Save Internship"}
         </button>
       </div>
     </div>
   );
 };
 
-// --- Main Component ---
+
+
+
+// --- Main CandidateForm Component ---
 const CandidateForm = () => {
   const isMobile = useMediaQuery("(max-width: 768px)");
   const [view, setView] = useState("form");
   const [recommendations, setRecommendations] = useState([]);
+  const [savedInternships, setSavedInternships] = useState([]);
   const [skillPlan, setSkillPlan] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [step, setStep] = useState(1);
@@ -237,45 +246,64 @@ const CandidateForm = () => {
     workPreference: "",
   });
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
+  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
   const handleSelectChange = (name, selectedOption) => {
     const value = Array.isArray(selectedOption)
-      ? selectedOption.map((option) => option.value)
+      ? selectedOption.map((opt) => opt.value)
       : selectedOption
       ? selectedOption.value
       : "";
     setFormData({ ...formData, [name]: value });
   };
 
-  // === BACKEND CALLS ===
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsLoading(true);
-    try {
-      const response = await fetch("http://localhost:3000/api/recommend", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          skills: formData.skills,
-          location: formData.location,
-          education: formData.education,
-          interest: formData.sector,
-          relocation_preference: formData.workPreference,
-        }),
-      });
-      if (!response.ok) throw new Error("API Error");
-      const data = await response.json();
-      setRecommendations(data);
-      setView("recommendations");
-    } catch (error) {
-      console.error("Error:", error);
-    } finally {
-      setIsLoading(false);
-    }
+  // --- Save / Unsave Internships ---
+  const handleSaveToggle = (internship) => {
+    setSavedInternships(prev =>
+      prev.some(i => i.id === internship.id)
+        ? prev.filter(i => i.id !== internship.id)
+        : [...prev, internship]
+    );
   };
+
+  // --- Backend Calls ---
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setIsLoading(true);
+  try {
+    const response = await fetch("http://localhost:3000/api/recommend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        skills: formData.skills,
+        location: formData.location,
+        education: formData.education,
+        interest: formData.sector,
+        relocation_preference: formData.workPreference,
+      }),
+    });
+    if (!response.ok) throw new Error("API Error");
+    const data = await response.json();
+
+    // --- Normalize backend data ---
+    const normalized = data.map((intern) => ({
+      id: intern.id || intern._id || Math.random().toString(), // fallback id
+      title: intern.title || intern.internship || intern.name || "Untitled Internship",
+      company: intern.company || intern.company_name || "Unknown Company",
+      location: intern.location || "Not specified",
+      skills: Array.isArray(intern.skills)
+        ? intern.skills
+        : (intern.skills || "").split(",").map((s) => s.trim()).filter(Boolean),
+    }));
+
+    setRecommendations(normalized);
+    setView("recommendations");
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setIsLoading(false);
+  }
+};
+
 
   const handleShowSkillPlan = async () => {
     setIsLoading(true);
@@ -293,8 +321,8 @@ const CandidateForm = () => {
       const data = await response.json();
       setSkillPlan(data);
       setView("skillPlan");
-    } catch (error) {
-      console.error("Error fetching skill plan:", error);
+    } catch (err) {
+      console.error(err);
     } finally {
       setIsLoading(false);
     }
@@ -304,36 +332,27 @@ const CandidateForm = () => {
   const handleBackToRecommendations = () => setView("recommendations");
   const progress = ((step - 1) / 1) * 100;
 
-  // === RENDERING ===
+  // --- Rendering ---
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-screen">
         <div className="flex flex-col items-center">
           <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-500 mb-4"></div>
-          <div className="text-2xl font-semibold text-gray-700">
-            Finding the best options for you...
-          </div>
+          <div className="text-2xl font-semibold text-gray-700">Finding the best options for you...</div>
         </div>
       </div>
     );
   }
 
   if (view === "skillPlan") {
-    return (
-      <SkillGuidance
-        skillPlanData={skillPlan}
-        onBack={handleBackToRecommendations}
-      />
-    );
+    return <SkillGuidance skillPlanData={skillPlan} onBack={handleBackToRecommendations} />;
   }
 
   if (view === "recommendations") {
     return (
       <div className="max-w-4xl mx-auto my-10 p-5">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-3xl font-bold text-gray-800">
-            Top Recommendations
-          </h2>
+          <h2 className="text-3xl font-bold text-gray-800">Top Recommendations</h2>
           <button
             onClick={handleBackToForm}
             className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300 transition"
@@ -343,8 +362,13 @@ const CandidateForm = () => {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-6">
           {recommendations.length > 0 ? (
-            recommendations.map((internship, index) => (
-              <InternshipCard key={index} internship={internship} />
+            recommendations.map((internship) => (
+              <InternshipCard
+                key={internship.id}
+                internship={internship}
+                isSaved={savedInternships.some(i => i.id === internship.id)}
+                onSaveToggle={handleSaveToggle}
+              />
             ))
           ) : (
             <p className="text-center text-gray-600 col-span-full py-10">
@@ -352,10 +376,26 @@ const CandidateForm = () => {
             </p>
           )}
         </div>
+
+        {/* Saved Internships */}
+        {savedInternships.length > 0 && (
+          <div className="mt-12 border-t pt-6">
+            <h3 className="text-2xl font-semibold text-gray-800 mb-4">Saved Internships</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {savedInternships.map((internship) => (
+                <InternshipCard
+                  key={`saved-${internship.id}`}
+                  internship={internship}
+                  isSaved={true}
+                  onSaveToggle={handleSaveToggle}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="text-center mt-12 border-t pt-8">
-          <p className="text-lg text-gray-700 mb-4">
-            Want to improve your profile or see what skills are in demand?
-          </p>
+          <p className="text-lg text-gray-700 mb-4">Want to improve your profile or see what skills are in demand?</p>
           <button
             onClick={handleShowSkillPlan}
             className="bg-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-700 transition-transform transform hover:scale-105"
@@ -367,12 +407,10 @@ const CandidateForm = () => {
     );
   }
 
-  // Form View
+  // --- Form View ---
   return (
     <div className="max-w-xl mx-auto my-10 bg-white p-8 rounded-2xl shadow-lg border border-gray-200">
-      <h2 className="text-3xl font-bold text-center text-gray-800 mb-2">
-        Candidate Details
-      </h2>
+      <h2 className="text-3xl font-bold text-center text-gray-800 mb-2">Candidate Details</h2>
       <p className="text-center text-gray-500 mb-6">
         {isMobile ? `Step ${step} of 2` : "Please fill out all fields"}
       </p>
@@ -389,37 +427,15 @@ const CandidateForm = () => {
       <form onSubmit={handleSubmit} className="space-y-6">
         {isMobile ? (
           <>
-            {step === 1 && (
-              <PersonalFields
-                formData={formData}
-                handleChange={handleChange}
-                handleSelectChange={handleSelectChange}
-              />
-            )}
-            {step === 2 && (
-              <ProfessionalFields
-                formData={formData}
-                handleSelectChange={handleSelectChange}
-              />
-            )}
+            {step === 1 && <PersonalFields formData={formData} handleChange={handleChange} handleSelectChange={handleSelectChange} />}
+            {step === 2 && <ProfessionalFields formData={formData} handleSelectChange={handleSelectChange} />}
           </>
         ) : (
           <>
-            <h3 className="text-xl font-semibold text-gray-700 border-b pb-2">
-              Personal Information
-            </h3>
-            <PersonalFields
-              formData={formData}
-              handleChange={handleChange}
-              handleSelectChange={handleSelectChange}
-            />
-            <h3 className="text-xl font-semibold text-gray-700 border-b pb-2 pt-4">
-              Professional Details
-            </h3>
-            <ProfessionalFields
-              formData={formData}
-              handleSelectChange={handleSelectChange}
-            />
+            <h3 className="text-xl font-semibold text-gray-700 border-b pb-2">Personal Information</h3>
+            <PersonalFields formData={formData} handleChange={handleChange} handleSelectChange={handleSelectChange} />
+            <h3 className="text-xl font-semibold text-gray-700 border-b pb-2 pt-4">Professional Details</h3>
+            <ProfessionalFields formData={formData} handleSelectChange={handleSelectChange} />
           </>
         )}
 
