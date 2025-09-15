@@ -3,7 +3,7 @@ import numpy as np
 
 # --- 1. Data Loading and Preprocessing ---
 try:
-    df = pd.read_csv("internship_data_massive_cleaned.csv")
+    df = pd.read_csv("internship_data_massive_cleaned.csv",encoding='utf-8')
     df['location_lower'] = df['location'].str.lower().fillna('')
     df['sector_lower'] = df['sector'].str.lower().fillna('')
     df['education_lower'] = df['education_required'].str.lower().fillna('')

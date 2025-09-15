@@ -1,6 +1,7 @@
 import os
 from flask import Flask, render_template, send_from_directory, request, jsonify
 from flask_cors import CORS
+from translate_proxy import translate_bp
 
 # ✅ Import both functions from your logic module
 from recomm import recommend_internships_final, suggest_skills_final
@@ -15,7 +16,7 @@ app = Flask(
 )
 
 CORS(app, resources={r"/api/*": {"origins": "http://localhost:5173"}})
-
+app.register_blueprint(translate_bp)
 # --- Frontend Serving Routes (no change) ---
 @app.route("/")
 def home():
