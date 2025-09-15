@@ -1,13 +1,17 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Menu, X, Globe, HelpCircle, Moon, Sun, ChevronDown } from "lucide-react";
+import { Menu, X, Globe, HelpCircle, ChevronDown } from "lucide-react";
 import { useSpeech } from "./SpeechContext";
+import { useTranslation } from '../contexts/TranslationContext';
+import Trans from './Trans'; // ✅ 1. Import the Trans component
 
 const Navbar = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState(false);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false); // New state for profile menu
+  const [isMainMenuOpen, setIsMainMenuOpen] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
   const { enabled, toggleSpeech } = useSpeech();
+  
+  // ✅ 2. Destructure the 't' function for spoken text
+  const { lang, setLang, t } = useTranslation();
 
   // Close the profile menu if a click occurs outside of it
   useEffect(() => {
@@ -22,91 +26,86 @@ const Navbar = () => {
     };
   }, [profileMenuRef]);
 
-  // Function to toggle both menus
+  // Toggle profile menu and close main menu
   const handleProfileButtonClick = (e) => {
-    e.stopPropagation(); // Prevents the document click listener from firing immediately
-    setIsProfileMenuOpen(!isProfileMenuOpen);
+    e.stopPropagation();
+    setIsProfileMenuOpen(prev => !prev);
+    setIsMainMenuOpen(false);
+  };
+
+  // Toggle main menu and close profile menu
+  const handleMainMenuClick = () => {
+    setIsMainMenuOpen(prev => !prev);
+    setIsProfileMenuOpen(false);
+  };
+
+  const handleScreenReaderToggle = async () => {
+    toggleSpeech();
+    window.speechSynthesis.cancel();
+    // ✅ 3. Translate the spoken message before speaking it
+    const messageKey = !enabled ? "Screen reader enabled" : "Screen reader disabled";
+    const translatedMessage = await t(messageKey);
+    const utter = new window.SpeechSynthesisUtterance(translatedMessage);
+    utter.rate = 0.8;
+    window.speechSynthesis.speak(utter);
   };
 
   return (
-    <nav className="bg-white dark:bg-gray-900 shadow-md fixed w-full top-0 left-0 z-50">
+    <nav className="bg-white shadow-md fixed w-full top-0 left-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-            PM Internship Portal
+          <h1 className="text-2xl font-bold text-blue-600">
+            <Trans>PM Internship Portal</Trans>
           </h1>
 
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center gap-6">
             {/* Language Selector */}
             <div className="flex items-center gap-2">
-              <Globe className="w-5 h-5 text-gray-600 dark:text-gray-300" />
+              <Globe className="w-5 h-5 text-gray-600" />
               <select
-                className="bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded px-2 py-1 focus:outline-none text-gray-700 dark:text-gray-200"
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="bg-gray-100 text-gray-800 px-2 py-1 rounded border border-gray-300"
               >
-                <option>English</option>
-                <option>हिन्दी</option>
-                <option>मराठी</option>
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
               </select>
             </div>
 
             {/* Screen Reader Button */}
             <button
               className={`bg-green-600 text-white px-3 py-1 rounded-lg hover:bg-green-700 transition ${enabled ? "ring-2 ring-green-400" : ""}`}
-              onClick={() => {
-                toggleSpeech();
-                window.speechSynthesis.cancel();
-                if (!enabled) {
-                  const utter = new window.SpeechSynthesisUtterance("Screen reader enabled");
-                  utter.rate = 0.8;
-                  window.speechSynthesis.speak(utter);
-                } else {
-                  const utter = new window.SpeechSynthesisUtterance("Screen reader disabled");
-                  utter.rate = 0.8;
-                  window.speechSynthesis.speak(utter);
-                }
-              }}
+              onClick={handleScreenReaderToggle}
             >
-              Screen Reader {enabled ? "🟢" : ""}
+              <Trans>Screen Reader</Trans> {enabled ? "🟢" : ""}
             </button>
 
             {/* Help Button */}
             <button className="flex items-center gap-1 bg-blue-600 text-white px-3 py-1 rounded-lg hover:bg-blue-700 transition">
               <HelpCircle className="w-4 h-4" />
-              Help
-            </button>
-
-            {/* Dark Mode Toggle */}
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className="p-2 rounded-full bg-gray-200 dark:bg-gray-700 hover:scale-110 transition"
-            >
-              {darkMode ? (
-                <Sun className="w-5 h-5 text-yellow-400" />
-              ) : (
-                <Moon className="w-5 h-5 text-gray-700" />
-              )}
+              <Trans>Help</Trans>
             </button>
 
             {/* Profile Pic Button and Dropdown - Desktop */}
             <div className="relative" ref={profileMenuRef}>
               <button onClick={handleProfileButtonClick} className="flex items-center gap-2">
                 <img
-                  src="data:image/png;base64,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"
-                  alt="Profile"
-                  className="w-10 h-10 rounded-full border-2 border-blue-600 dark:border-blue-400"
+                  src="data:image/png;base64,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"
+                  alt="P"
+                  className="w-10 h-10 rounded-full border-2 border-blue-600"
                 />
                 <ChevronDown className={`w-4 h-4 transition-transform ${isProfileMenuOpen ? 'rotate-180' : ''}`} />
               </button>
               {isProfileMenuOpen && (
-                <div className="absolute top-12 right-0 w-56 bg-white dark:bg-gray-800 rounded-md shadow-lg z-50 border border-gray-200 dark:border-gray-700">
+                <div className="absolute top-12 right-0 w-56 bg-white rounded-md shadow-lg z-50 border border-gray-200">
                   <div className="py-1">
-                    <button className="block w-full text-left px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700">
-                      Edit my details
+                    <button className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100">
+                      <Trans>Edit my details</Trans>
                     </button>
-                    <button className="block w-full text-left px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700">
-                      Check saved internships
+                    <button className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100">
+                      <Trans>Check saved internships</Trans>
                     </button>
                   </div>
                 </div>
@@ -114,89 +113,70 @@ const Navbar = () => {
             </div>
           </div>
 
-          {/* Mobile Menu Button */}
+          {/* Mobile Menu Button Area */}
           <div className="md:hidden flex items-center gap-2">
-            {/* Profile Pic Button and Dropdown - Mobile */}
+            {/* Profile Pic Button - Mobile */}
             <div className="relative" ref={profileMenuRef}>
-              <button onClick={handleProfileButtonClick} className="p-2 rounded-md focus:outline-none hover:bg-gray-200 dark:hover:bg-gray-800">
+              <button onClick={handleProfileButtonClick} className="p-2 rounded-md focus:outline-none hover:bg-gray-200">
                 <img
-                  src="https://via.placeholder.com/32"
-                  alt="Profile"
-                  className="w-8 h-8 rounded-full border-2 border-blue-600 dark:border-blue-400"
+                  src="data:image/png;base64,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"
+                  alt="P"
+                  className="w-8 h-8 rounded-full border-2 border-blue-600"
                 />
               </button>
               {isProfileMenuOpen && (
-                <div className="absolute top-12 right-0 w-56 bg-white dark:bg-gray-800 rounded-md shadow-lg z-50 border border-gray-200 dark:border-gray-700">
+                <div className="absolute top-12 right-0 w-56 bg-white rounded-md shadow-lg z-50 border border-gray-200">
                   <div className="py-1">
-                    <button className="block w-full text-left px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700">
-                      Edit my details
+                    <button className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100">
+                      <Trans>Edit my details</Trans>
                     </button>
-                    <button className="block w-full text-left px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700">
-                      Check saved internships
+                    <button className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100">
+                      <Trans>Check saved internships</Trans>
                     </button>
                   </div>
                 </div>
               )}
             </div>
+            {/* Main Hamburger Menu Button */}
             <button
-              onClick={() => setIsOpen(!isOpen)}
-              className="p-2 rounded-md focus:outline-none hover:bg-gray-200 dark:hover:bg-gray-800"
+              onClick={handleMainMenuClick}
+              className="p-2 rounded-md focus:outline-none hover:bg-gray-200"
             >
-              {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {isMainMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Menu */}
-      {isOpen && (
-        <div className="md:hidden bg-white dark:bg-gray-900 shadow-lg border-t border-gray-200 dark:border-gray-700">
+      {/* Mobile Menu Content */}
+      {isMainMenuOpen && (
+        <div className="md:hidden bg-white shadow-lg border-t border-gray-200">
           <div className="px-4 py-4 flex flex-col gap-4">
             {/* Language Selector */}
             <div className="flex items-center gap-2">
-              <Globe className="w-5 h-5 text-gray-600 dark:text-gray-300" />
+              <Globe className="w-5 h-5 text-gray-600" />
               <select
-                className="bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded px-2 py-1 w-full text-gray-700 dark:text-gray-200"
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="bg-gray-100 border border-gray-300 rounded px-2 py-1 w-full text-gray-700"
               >
-                <option>English</option>
-                <option>हिन्दी</option>
-                <option>मराठी</option>
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
               </select>
             </div>
 
             {/* Screen Reader */}
             <button
-              className={`bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition ${enabled ? "ring-2 ring-green-400" : ""}`}
-              onClick={() => {
-                toggleSpeech();
-                window.speechSynthesis.cancel();
-                if (!enabled) {
-                  const utter = new window.SpeechSynthesisUtterance("Screen reader enabled");
-                  utter.rate = 0.8;
-                  window.speechSynthesis.speak(utter);
-                } else {
-                  const utter = new window.SpeechSynthesisUtterance("Screen reader disabled");
-                  utter.rate = 0.8;
-                  window.speechSynthesis.speak(utter);
-                }
-              }}
+              className={`bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition w-full ${enabled ? "ring-2 ring-green-400" : ""}`}
+              onClick={handleScreenReaderToggle}
             >
-              Screen Reader {enabled ? "🟢" : ""}
+              <Trans>Screen Reader</Trans> {enabled ? "🟢" : ""}
             </button>
 
             {/* Help */}
-            <button className="flex items-center gap-2 bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition">
+            <button className="flex items-center justify-center gap-2 bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition w-full">
               <HelpCircle className="w-5 h-5" />
-              Help
-            </button>
-
-            {/* Dark Mode Toggle */}
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className="flex items-center gap-2 bg-gray-200 dark:bg-gray-700 p-2 rounded-lg hover:scale-105 transition"
-            >
-              {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-              {darkMode ? "Light Mode" : "Dark Mode"}
+              <Trans>Help</Trans>
             </button>
           </div>
         </div>

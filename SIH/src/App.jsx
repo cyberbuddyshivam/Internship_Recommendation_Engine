@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
 
 // Import all your components
-import Navbar from "./components/Navbar";
+import Navbar from "./components/navbar";
 import MainPage from './pages/MainPage';
 
 import InternshipRecommendations from './components/InternshipRecommendation';

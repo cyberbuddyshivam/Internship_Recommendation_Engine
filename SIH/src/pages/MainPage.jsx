@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import CandidateForm from "../components/CandidateForm";
+import CandidateForm from "../components/candidateForm";
 import SavedInternships from "../components/saved";
 
 const MainPage = () => {
